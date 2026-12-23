@@ -254,6 +254,24 @@
         </div>
         <div id="statsHistoryList" class="space-y-2.5"></div>
       </section>
+
+      <!-- Data Backup & Restore -->
+      <section class="card-surface rounded-3xl p-4">
+        <h3 class="text-sm font-extrabold text-slate-900 mb-1">데이터 백업 · 복원</h3>
+        <p class="text-[11px] text-slate-500 mb-3">기기 변경이나 초기화에 대비해 백업 파일을 보관하세요. 엑셀(CSV)은 기록 열람용, JSON은 완벽 복원용입니다.</p>
+        <div class="grid grid-cols-2 gap-2 mb-2">
+          <button onclick="exportHistoryCSV()" class="py-2.5 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold active:scale-95 transition">
+            📊 엑셀(CSV) 저장
+          </button>
+          <button onclick="exportBackupJSON()" class="py-2.5 px-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold active:scale-95 transition">
+            💾 전체 백업(JSON)
+          </button>
+        </div>
+        <label class="block w-full py-2.5 px-3 rounded-xl sub-surface text-slate-700 text-xs font-bold text-center cursor-pointer active:scale-95 transition">
+          📂 백업 파일(JSON)에서 복원
+          <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
+        </label>
+      </section>
     </main>
 
     <!-- ADD / SEARCH EXERCISE MODAL -->
@@ -938,6 +956,79 @@
       } catch (e) {
         console.warn('localStorage history save failed', e);
       }
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        app: 'MY RISE',
+        version: 3,
+        exportedAt: new Date().toISOString(),
+        state,
+        historyData,
+        savedRoutines
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `my-rise-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('전체 백업(JSON) 파일이 저장되었습니다');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.state) state = Object.assign(state, parsed.state);
+          if (Array.isArray(parsed.historyData)) historyData = parsed.historyData;
+          if (Array.isArray(parsed.savedRoutines)) savedRoutines = parsed.savedRoutines;
+          saveState();
+          saveHistory();
+          saveRoutines();
+          renderAll();
+          showToast('백업 데이터를 성공적으로 복원했습니다!');
+        } catch (err) {
+          showToast('올바른 백업 파일(JSON)이 아닙니다');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function exportHistoryCSV() {
+      if (!historyData || historyData.length === 0) {
+        showToast('내보낼 운동 기록이 아직 없습니다');
+        return;
+      }
+      const rows = [['날짜', '종목명', '부위', '세트번호', '무게(kg)', '횟수/시간(분)', '볼륨(kg)']];
+      historyData.forEach(sess => {
+        (sess.exercises || []).forEach(ex => {
+          (ex.sets || []).forEach((s, idx) => {
+            const w = Number(s.weight) || 0;
+            const r = Number(s.reps) || 0;
+            const vol = ex.type === 'weight' ? w * r : 0;
+            rows.push([sess.date, ex.name, ex.part, idx + 1, w, r, vol]);
+          });
+        });
+      });
+      const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `my-rise-history-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('엑셀(CSV) 파일이 저장되었습니다');
     }
 
     function saveWorkoutSession() {
