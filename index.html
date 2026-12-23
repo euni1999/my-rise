@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MY RISE" />
+  <meta name="theme-color" content="#F4F6F8" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232563EB'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-size='96' font-weight='900' fill='white'%3ER%3C/text%3E%3C/svg%3E" />
+  <title>MY RISE — 나만의 운동 기록 앱</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #F4F6F8;
+      --bg-card: #FFFFFF;
+      --bg-card-sub: #F1F5F9;
+      --border-color: rgba(15, 23, 42, 0.08);
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+      --accent: #2563EB;
+      --accent-text: #FFFFFF;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --danger: #EF4444;
+      --timer-bg: rgba(255, 255, 255, 0.96);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes pulseBorderLight {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+    }
+    .timer-alert {
+      animation: pulseBorderLight 1.1s infinite;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      background-color: var(--bg-page);
+      position: relative;
+      padding-bottom: calc(132px + env(safe-area-inset-bottom));
+    }
+
+    @media (min-width: 520px) {
+      .app-shell {
+        box-shadow: 0 0 0 1px var(--border-color), 0 24px 60px rgba(15, 23, 42, 0.08);
+      }
+    }
+
+    .card-surface {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .sub-surface {
+      background-color: var(--bg-card-sub);
+    }
+
+    .accent-btn {
+      background-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .stepper-btn {
+      background-color: #FFFFFF;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      color: #0F172A;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .stepper-btn:active {
+      transform: scale(0.92);
+      background-color: #E2E8F0;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* Prevent iOS Safari auto-zoom on input focus */
+    @supports (-webkit-touch-callout: none) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app">
+    <!-- Sticky Header (Clean Minimal - Design B) -->
+    <header class="sticky top-0 z-30 px-4 pb-3 backdrop-blur-md border-b" style="padding-top: calc(16px + env(safe-area-inset-top)); background-color: rgba(244, 246, 248, 0.9); border-color: var(--border-color);">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-blue-600 text-white font-black text-base flex items-center justify-center shadow-sm">
+            R
+          </div>
+          <div>
+            <h1 class="text-sm font-black text-slate-900 leading-tight">MY RISE</h1>
+            <p class="text-[11px] font-medium text-slate-500" id="headerDate">오늘의 운동 루틴</p>
+          </div>
+        </div>
+
+        <button onclick="openResetModal()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border text-xs font-bold text-slate-600 shadow-sm active:scale-95 transition" style="border-color: var(--border-color);">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          초기화
+        </button>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="grid grid-cols-2 gap-1.5 mt-3 p-1 rounded-2xl bg-slate-200/70">
+        <button id="tabWorkout" onclick="switchTab('workout')" class="py-2 rounded-xl text-xs font-bold transition-all">
+          오늘 운동
+        </button>
+        <button id="tabStats" onclick="switchTab('stats')" class="py-2 rounded-xl text-xs font-bold transition-all">
+          통계·기록
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT: WORKOUT VIEW -->
+    <main id="viewWorkout" class="px-4 pt-4 space-y-4">
+      <!-- Live Summary & Body Part Pills -->
+      <section class="card-surface rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <div class="text-xs font-semibold text-slate-500">오늘 완료한 볼륨</div>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="totalVolumeDisplay" class="text-2xl font-black tracking-tight text-slate-900">0</span>
+              <span class="text-xs font-bold text-slate-400">kg</span>
+              <span id="totalSetsDisplay" class="ml-2 text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600">0 / 35 세트</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Body Part Pill Badges (RISE Pastel Aesthetic) -->
+        <div id="bodyPartPills" class="flex flex-wrap gap-1.5"></div>
+      </section>
+
+      <!-- Global Weight Step Quick Toggle Bar -->
+      <section class="card-surface rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold text-slate-500 shrink-0">무게 증감 단위</span>
+        <div class="flex items-center gap-1" id="weightStepBar">
+          <button onclick="setWeightStep(1)" data-step="1" class="step-chip px-2.5 py-1 rounded-lg text-[11px] font-bold transition">1kg</button>
+          <button onclick="setWeightStep(2.5)" data-step="2.5" class="step-chip px-2.5 py-1 rounded-lg text-[11px] font-bold transition">2.5kg</button>
+          <button onclick="setWeightStep(5)" data-step="5" class="step-chip px-2.5 py-1 rounded-lg text-[11px] font-bold transition">5kg</button>
+          <button onclick="setWeightStep(10)" data-step="10" class="step-chip px-2.5 py-1 rounded-lg text-[11px] font-bold transition">10kg</button>
+        </div>
+      </section>
+
+      <!-- Action Row -->
+      <div class="flex items-center justify-between px-1">
+        <div class="text-xs font-bold text-slate-500">
+          루틴 종목 <span id="activeCountLabel" class="font-extrabold text-slate-900"></span>
+        </div>
+        <button onclick="openAddModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold accent-btn shadow-sm active:scale-95 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          신규 운동 검색 / 추가
+        </button>
+      </div>
+
+      <!-- Exercise Cards List -->
+      <section id="exerciseList" class="space-y-3.5"></section>
+
+      <!-- Save Today's Workout Session Button -->
+      <section class="pt-2 pb-4">
+        <button onclick="saveWorkoutSession()" class="w-full py-3.5 rounded-2xl text-sm font-extrabold text-white bg-slate-900 hover:bg-slate-800 shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+          오늘 운동 완료 및 기록 저장
+        </button>
+      </section>
+    </main>
+
+    <!-- MAIN CONTENT: STATS & HISTORY VIEW -->
+    <main id="viewStats" class="px-4 pt-4 space-y-4 hidden">
+      <!-- Period Filter Bar -->
+      <section class="card-surface rounded-2xl p-1.5 grid grid-cols-4 gap-1">
+        <button onclick="setStatsPeriod(7)" data-period="7" class="period-btn py-2 rounded-xl text-[11px] font-bold transition">최근 7일</button>
+        <button onclick="setStatsPeriod(30)" data-period="30" class="period-btn py-2 rounded-xl text-[11px] font-bold transition">최근 30일</button>
+        <button onclick="setStatsPeriod(90)" data-period="90" class="period-btn py-2 rounded-xl text-[11px] font-bold transition">최근 90일</button>
+        <button onclick="setStatsPeriod(0)" data-period="0" class="period-btn py-2 rounded-xl text-[11px] font-bold transition">전체</button>
+      </section>
+
+      <!-- Summary KPI Grid -->
+      <section class="card-surface rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold text-slate-900">기간별 요약</h2>
+          <span id="statsPeriodBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">최근 30일</span>
+        </div>
+        <div id="statsSummaryGrid" class="grid grid-cols-2 gap-2.5"></div>
+      </section>
+
+      <!-- Body Part Volume Distribution -->
+      <section class="card-surface rounded-3xl p-4">
+        <h3 class="text-sm font-extrabold text-slate-900 mb-1">부위별 볼륨 / 세트 분포</h3>
+        <p class="text-[11px] text-slate-500 mb-4">선택한 기간 동안 완료한 누적 볼륨(kg) 기준입니다.</p>
+        <div id="statsBarList" class="space-y-3.5"></div>
+      </section>
+
+      <!-- Individual Exercise Lookup & Trend -->
+      <section class="card-surface rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-extrabold text-slate-900">개별 종목별 조회</h3>
+        </div>
+        <div class="space-y-2.5 mb-3">
+          <select id="statsExerciseSelect" onchange="renderIndividualExerciseStats()" class="w-full rounded-xl border bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800 outline-none focus:border-blue-500" style="border-color: var(--border-color);"></select>
+        </div>
+        <div id="individualStatsBody"></div>
+      </section>
+
+      <!-- Recent Workout Session History -->
+      <section class="card-surface rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-extrabold text-slate-900">최근 운동 세션 히스토리</h3>
+          <span id="historyCountLabel" class="text-[11px] font-bold text-slate-400"></span>
+        </div>
+        <div id="statsHistoryList" class="space-y-2.5"></div>
+      </section>
+    </main>
+
+    <!-- ADD / SEARCH EXERCISE MODAL -->
+    <div id="addModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3" onclick="if(event.target===this) closeAddModal()">
+      <div class="card-surface w-full max-w-[460px] rounded-3xl p-5 max-h-[88vh] flex flex-col shadow-2xl">
+        <div class="flex items-center justify-between mb-3 shrink-0">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">신규 운동 검색 / 추가</h3>
+            <p class="text-[11px] text-slate-500">운동명, 부위, 기구로 검색하거나 직접 만들어 추가하세요.</p>
+          </div>
+          <button onclick="closeAddModal()" class="p-2 rounded-xl sub-surface text-slate-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative mb-2.5 shrink-0">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z"/>
+          </svg>
+          <input id="catalogSearchInput" type="text" oninput="renderEquipmentCatalog()" placeholder="예: 벤치 프레스, 스쿼트, 등, 덤벨..." class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-100 text-xs font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <!-- Body Part Filter Chips -->
+        <div id="catalogPartFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 shrink-0"></div>
+
+        <!-- Scrollable Results Area -->
+        <div class="flex-1 overflow-y-auto pr-1 space-y-2.5">
+          <div id="equipmentCatalogGrid" class="space-y-2"></div>
+
+          <!-- Custom Exercise Form -->
+          <div class="rounded-2xl p-3.5 bg-slate-50 border mt-3" style="border-color: var(--border-color);">
+            <div class="text-xs font-extrabold text-slate-900 mb-2">직접 입력해서 새 운동 만들기</div>
+            <div class="space-y-2">
+              <input id="customExName" type="text" placeholder="운동 이름 입력 (예: 케이블 크로스오버)" class="w-full px-3 py-2 rounded-xl bg-white border text-xs font-semibold text-slate-900 outline-none focus:border-blue-500" style="border-color: var(--border-color);" />
+              <div class="grid grid-cols-2 gap-2">
+                <select id="customExPart" class="px-2.5 py-2 rounded-xl bg-white border text-xs font-bold text-slate-800 outline-none" style="border-color: var(--border-color);">
+                  <option value="하체">하체</option>
+                  <option value="등">등</option>
+                  <option value="엉덩이">엉덩이</option>
+                  <option value="가슴">가슴</option>
+                  <option value="어깨">어깨</option>
+                  <option value="코어">코어</option>
+                  <option value="유산소">유산소</option>
+                </select>
+                <select id="customExType" class="px-2.5 py-2 rounded-xl bg-white border text-xs font-bold text-slate-800 outline-none" style="border-color: var(--border-color);">
+                  <option value="weight">무게 × 횟수</option>
+                  <option value="bodyweight">맨몸 (횟수)</option>
+                  <option value="time">유산소 (분)</option>
+                </select>
+              </div>
+              <button onclick="addCustomExercise()" class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.98] transition">
+                + 새 운동 루틴에 추가
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-2 transition-all duration-300 w-[90%] max-w-[420px]">
+      <div class="rounded-2xl px-4 py-3 shadow-2xl border flex items-center gap-3 font-bold text-sm accent-btn" style="border-color: var(--border-color);">
+        <span class="text-lg">🔔</span>
+        <span id="toastMessage">휴식 끝! 다음 세트를 시작하세요</span>
+      </div>
+    </div>
+
+    <!-- EQUIPMENT PREVIEW MODAL (Large Thumbnail View) -->
+    <div id="previewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="if(event.target===this) closePreviewModal()">
+      <div class="card-surface w-full max-w-[360px] rounded-3xl p-5 shadow-2xl">
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <span id="previewPartBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold inline-block mb-1"></span>
+            <h3 id="previewTitle" class="text-base font-extrabold text-slate-900"></h3>
+          </div>
+          <button onclick="closePreviewModal()" class="p-1.5 rounded-xl sub-surface text-slate-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div id="previewSvgContainer" class="w-full aspect-[4/3] rounded-2xl overflow-hidden border mb-3 bg-slate-50" style="border-color: var(--border-color);"></div>
+        <p id="previewDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+      </div>
+    </div>
+
+    <!-- RESET CONFIRM MODAL -->
+    <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="if(event.target===this) closeResetModal()">
+      <div class="card-surface w-full max-w-[340px] rounded-3xl p-5 shadow-2xl text-center">
+        <h3 class="text-base font-extrabold text-slate-900 mb-1.5">오늘 기록을 초기화할까요?</h3>
+        <p class="text-xs text-slate-500 mb-5">완료 체크만 초기화되며, 루틴 구성과 순서는 유지됩니다.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="closeResetModal()" class="py-2.5 rounded-xl sub-surface text-xs font-bold text-slate-700">취소</button>
+          <button onclick="confirmResetWorkout()" class="py-2.5 rounded-xl text-xs font-bold text-white bg-red-500">초기화</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLOATING REST TIMER BAR -->
+    <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 px-3 pt-1 pointer-events-none" style="padding-bottom: calc(12px + env(safe-area-inset-bottom));">
+      <div id="restTimerCard" class="pointer-events-auto rounded-3xl p-3 border shadow-xl backdrop-blur-md transition-all" style="background-color: var(--timer-bg); border-color: var(--border-color);">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="toggleTimerPause()" class="w-10 h-10 rounded-2xl accent-btn flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition">
+              <svg id="timerIconPlay" class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="timerIconPause" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <div class="min-w-0">
+              <div id="timerStatusLabel" class="text-[10px] font-bold text-slate-500 leading-tight">휴식 타이머</div>
+              <div id="timerDisplay" class="text-xl font-black text-slate-900 tabular-nums leading-tight">01:30</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="adjustTimer(-15)" class="px-2.5 py-1.5 rounded-xl sub-surface text-[11px] font-bold text-slate-700 active:scale-95 transition">-15초</button>
+            <button onclick="adjustTimer(15)" class="px-2.5 py-1.5 rounded-xl sub-surface text-[11px] font-bold text-slate-700 active:scale-95 transition">+15초</button>
+            <button onclick="skipTimer()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-[11px] font-bold text-slate-500 active:scale-95 transition">건너뛰기</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 mt-2.5 pt-2 border-t overflow-x-auto no-scrollbar" style="border-color: var(--border-color);">
+          <span class="text-[10px] font-bold text-slate-400 shrink-0 mr-1">프리셋</span>
+          <button onclick="setRestPreset(30)" data-preset="30" class="preset-btn px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 bg-slate-100 text-slate-600">30초</button>
+          <button onclick="setRestPreset(60)" data-preset="60" class="preset-btn px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 bg-slate-100 text-slate-600">60초</button>
+          <button onclick="setRestPreset(90)" data-preset="90" class="preset-btn px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 bg-blue-600 text-white shadow-sm">90초</button>
+          <button onclick="setRestPreset(120)" data-preset="120" class="preset-btn px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 bg-slate-100 text-slate-600">2분</button>
+          <button onclick="setRestPreset(180)" data-preset="180" class="preset-btn px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 bg-slate-100 text-slate-600">3분</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. High-Detail Realistic Gym Equipment Thumbnails (Layered Studio SVG)
+    // =========================================================================
+    const EQUIPMENT_SVGS = {
+      treadmill: `<svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg-tm" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient>
+          <linearGradient id="belt" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1E293B"/><stop offset="100%" stop-color="#334155"/></linearGradient>
+        </defs>
+        <rect width="120" height="90" fill="url(#bg-tm)"/>
+        <ellipse cx="60" cy="78" rx="46" ry="5" fill="#CBD5E1"/>
+        <polygon points="16,66 94,48 99,56 18,74" fill="url(#belt)"/>
+        <polygon points="14,68 96,50 100,58 18,76" fill="#0F172A" opacity="0.25"/>
+        <line x1="22" y1="67" x2="88" y2="52" stroke="#64748B" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <path d="M84 46 L104 42 C108 42 110 47 108 53 L95 57 Z" fill="#475569"/>
+        <path d="M87 48 L102 45 L103 48 L88 51 Z" fill="#94A3B8"/>
+        <path d="M96 44 L86 18 L92 17 L102 43 Z" fill="#334155"/>
+        <path d="M74 16 L100 10 L103 19 L77 25 Z" fill="#0F172A"/>
+        <path d="M78 17 L97 13 L99 18 L80 22 Z" fill="#38BDF8" opacity="0.85"/>
+        <path d="M86 24 L66 30 C63 31 62 35 65 36 L88 30" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="20" cy="74" r="3" fill="#0F172A"/><circle cx="96" cy="56" r="3.5" fill="#0F172A"/>
+      </svg>`,
+
+      pullup_assist: `<svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg-pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs>
+        <rect width="120" height="90" fill="url(#bg-pa)"/>
+        <ellipse cx="60" cy="80" rx="40" ry="4" fill="#CBD5E1"/>
+        <rect x="28" y="74" width="64" height="5" rx="2" fill="#334155"/>
+        <rect x="34" y="14" width="6" height="62" fill="#475569"/>
+        <rect x="80" y="14" width="6" height="62" fill="#475569"/>
+        <rect x="32" y="12" width="56" height="5" rx="2" fill="#1E293B"/>
+        <rect x="52" y="22" width="16" height="44" rx="1.5" fill="#1E293B"/>
+        <path d="M52 28h16M52 33h16M52 38h16M52 43h16M52 48h16M52 53h16M52 58h16" stroke="#64748B" stroke-width="1"/>
+        <rect x="44" y="54" width="32" height="6" rx="2" fill="#0F172A"/>
+        <rect x="46" y="52" width="28" height="4" rx="2" fill="#2563EB" opacity="0.85"/>
+        <path d="M26 18 L40 16 M94 18 L80 16" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M34 38 L46 38 M86 38 L74 38" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/>
+        <rect x="26" y="64" width="10" height="3" rx="1" fill="#64748B"/>
+        <rect x="84" y="64" width="10" height="3" rx="1" fill="#64748B"/>
+      </svg>`,
+
+      hip_abduction: `<svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg-ha" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs>
+        <rect width="120" height="90" fill="url(#bg-ha)"/>
+        <ellipse cx="60" cy="80" rx="42" ry="4" fill="#CBD5E1"/>
+        <rect x="22" y="16" width="20" height="58" rx="2" fill="#334155"/>
+        <rect x="25" y="24" width="14" height="40" fill="#0F172A"/>
+        <path d="M25 30h14M25 35h14M25 40h14M25 45h14M25 50h14M25 55h14" stroke="#64748B" stroke-width="1"/>
+        <path d="M20 74 L94 74 L94 69 L20 69 Z" fill="#475569"/>
+        <path d="M52 54 L76 54 L78 60 L50 60 Z" fill="#0F172A"/>
+        <path d="M48 54 L42 28 L49 26 L55 52 Z" fill="#0F172A"/>
+        <path d="M43 29 L48 28 L53 50 L48 51 Z" fill="#2563EB" opacity="0.25"/>
+        <path d="M72 56 L92 48 L96 58" fill="none" stroke="#475569" stroke-width="3.5" stroke-linejoin="round"/>
+        <rect x="86" y="42" width="12" height="16" rx="4" fill="#1E293B"/>
+        <rect x="74" y="64" width="12" height="4" rx="1" fill="#64748B"/>
+        <circle cx="72" cy="56" r="4" fill="#94A3B8"/>
+      </svg>`,
+
+      pec_fly: `<svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg-pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs>
+        <rect width="120" height="90" fill="url(#bg-pf)"/>
+        <ellipse cx="60" cy="80" rx="40" ry="4" fill="#CBD5E1"/>
+        <rect x="48" y="14" width="24" height="62" rx="2" fill="#334155"/>
+        <rect x="52" y="22" width="16" height="44" fill="#0F172A"/>
+        <path d="M52 28h16M52 34h16M52 40h16M52 46h16M52 52h16M52 58h16" stroke="#64748B" stroke-width="1"/>
+        <path d="M60 16 L28 24 L26 52" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M60 16 L92 24 L94 52" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="22" y="42" width="7" height="16" rx="3" fill="#0F172A"/>
+        <rect x="91" y="42" width="7" height="16" rx="3" fill="#0F172A"/>
+        <rect x="50" y="56" width="20" height="6" rx="2" fill="#0F172A"/>
+        <rect x="54" y="34" width="12" height="22" rx="2" fill="#1E293B"/>
+        <rect x="34" y="73" width="52" height="5" rx="2" fill="#475569"/>
+      </svg>`,
+
+      leg_extension: `<svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg-le" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs>
+        <rect width="120" height="90" fill="url(#bg-le)"/>
+        <ellipse cx="60" cy="80" rx="44" ry="4" fill="#CBD5E1"/>
+        <rect x="82" y="16" width="18" height="58" rx="2" fill="#334155"/>
+        <rect x="85" y="24" width="12" height="40" fill="#0F172A"/>
+        <rect x="20" y="70" width="80" height="5" rx="2" fill="#475569"/>
+        <rect x="34" y="50" width="28" height="6" rx="2" fill="#0F172A"/>
+        <path d="M58 50 L64 26 L70 28 L64 52 Z" fill="#0F172A"/>
+        <path d="M36 53 L26 68" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+        <rect x="20" y="64" width="14" height="6" rx="3" fill="#2563EB"/>
+        <circle cx="36" cy="53" r="4" fill="#94A3B8"/>
+      </svg>`,
+
+      lat_pulldown: `<svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg-lp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs>
+        <rect width="120" height="90" fill="url(#bg-lp)"/>
+        <ellipse cx="60" cy="80" rx="42" ry="4" fill="#CBD5E1"/>
+        <rect x="24" y="16" width="22" height="58" rx="2" fill="#334155"/>
+        <rect x="28" y="24" width="14" height="40" fill="#0F172A"/>
+        <path d="M35 16 L35 10 L76 10 L76 24" fill="none" stroke="#475569" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M54 24 L98 24" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/>
+        <rect x="64" y="54" width="24" height="6" rx="2" fill="#0F172A"/>
+        <rect x="64" y="42" width="16" height="4" rx="2" fill="#2563EB"/>
+        <rect x="20" y="72" width="76" height="5" rx="2" fill="#475569"/>
+      </svg>`,
+
+      leg_press: `<svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg-lpr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs>
+        <rect width="120" height="90" fill="url(#bg-lpr)"/>
+        <ellipse cx="60" cy="80" rx="46" ry="4" fill="#CBD5E1"/>
+        <path d="M18 74 L98 74 L98 68 L18 68 Z" fill="#475569"/>
+        <path d="M48 68 L84 22 L92 26 L56 72 Z" fill="#334155"/>
+        <path d="M72 20 L88 12 L94 24 L78 32 Z" fill="#0F172A"/>
+        <circle cx="88" cy="36" r="9" fill="#1E293B"/>
+        <circle cx="88" cy="36" r="3" fill="#94A3B8"/>
+        <path d="M24 58 L46 62 L44 68 L22 64 Z" fill="#0F172A"/>
+        <path d="M20 58 L14 36 L20 34 L26 56 Z" fill="#2563EB"/>
+      </svg>`,
+
+      seated_row: `<svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg-sr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs>
+        <rect width="120" height="90" fill="url(#bg-sr)"/>
+        <ellipse cx="60" cy="80" rx="44" ry="4" fill="#CBD5E1"/>
+        <rect x="20" y="18" width="20" height="56" rx="2" fill="#334155"/>
+        <rect x="23" y="26" width="14" height="38" fill="#0F172A"/>
+        <rect x="18" y="72" width="84" height="5" rx="2" fill="#475569"/>
+        <rect x="64" y="54" width="32" height="6" rx="2" fill="#0F172A"/>
+        <path d="M40 50 L54 50 L58 68 L48 68 Z" fill="#475569"/>
+        <line x1="40" y1="54" x2="72" y2="48" stroke="#64748B" stroke-width="2"/>
+        <rect x="70" y="42" width="6" height="12" rx="2" fill="#2563EB"/>
+      </svg>`,
+
+      lying_leg_curl: `<svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg-llc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs>
+        <rect width="120" height="90" fill="url(#bg-llc)"/>
+        <ellipse cx="60" cy="80" rx="44" ry="4" fill="#CBD5E1"/>
+        <rect x="84" y="18" width="18" height="56" rx="2" fill="#334155"/>
+        <rect x="18" y="72" width="84" height="5" rx="2" fill="#475569"/>
+        <path d="M24 52 L64 46 L78 52 L76 58 L24 58 Z" fill="#0F172A"/>
+        <path d="M30 56 L18 68" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+        <rect x="14" y="64" width="12" height="6" rx="3" fill="#2563EB"/>
+      </svg>`,
+
+      dumbbell_ohp: `<svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg-ohp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs>
+        <rect width="120" height="90" fill="url(#bg-ohp)"/>
+        <ellipse cx="60" cy="74" rx="38" ry="5" fill="#CBD5E1"/>
+        <rect x="28" y="42" width="64" height="6" rx="3" fill="#64748B"/>
+        <rect x="20" y="28" width="12" height="34" rx="3" fill="#0F172A"/>
+        <rect x="34" y="32" width="6" height="26" rx="2" fill="#334155"/>
+        <rect x="88" y="28" width="12" height="34" rx="3" fill="#0F172A"/>
+        <rect x="80" y="32" width="6" height="26" rx="2" fill="#334155"/>
+      </svg>`,
+
+      back_extension: `<svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg-be" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs>
+        <rect width="120" height="90" fill="url(#bg-be)"/>
+        <ellipse cx="60" cy="80" rx="40" ry="4" fill="#CBD5E1"/>
+        <path d="M24 74 L92 74" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+        <path d="M36 74 L68 38" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+        <path d="M62 34 L82 42 L78 50 L58 42 Z" fill="#0F172A"/>
+        <rect x="32" y="60" width="14" height="6" rx="3" fill="#2563EB"/>
+      </svg>`
+    };
+
+    const EQUIPMENT_DESC = {
+      treadmill: '인클라인(경사도)을 높여 유산소와 하체/둔근 워밍업을 동시에 진행합니다.',
+      pullup_assist: '체중 보조 패드에 무릎을 올려 등과 이두 자극에 집중합니다.',
+      hip_abduction: '상체를 살짝 숙이거나 등받이에 붙여 중둔근과 엉덩이 옆 라인을 타겟팅합니다.',
+      pec_fly: '어깨를 내리고 가슴을 열어 대흉근 안쪽까지 수축합니다.',
+      leg_extension: '허벅지 앞쪽(대퇴사두근)을 고립시켜 무릎을 끝까지 펴며 수축합니다.',
+      lat_pulldown: '가슴을 열고 팔꿈치를 옆구리 아래로 당겨 광배근을 수축합니다.',
+      leg_press: '발 위치로 대퇴사두와 둔근 비중을 조절하며 하체 전반을 단련합니다.',
+      seated_row: '어깨가 올라가지 않게 고정하고 명치 쪽으로 당겨 등 두께를 키웁니다.',
+      lying_leg_curl: '골반이 들리지 않게 고정하고 햄스트링을 강하게 수축합니다.',
+      dumbbell_ohp: '코어에 힘을 주고 수직으로 밀어 어깨 전면/측면을 강화합니다.',
+      back_extension: '허리를 과하게 꺾지 않고 둔근과 척추기립근의 힘으로 상체를 세웁니다.'
+    };
+
+    const BODY_PART_STYLES = {
+      '하체': { bg: '#ECFCCB', text: '#3F6212', bar: '#84CC16' },
+      '등': { bg: '#FEE2E2', text: '#991B1B', bar: '#EF4444' },
+      '엉덩이': { bg: '#E0F2FE', text: '#075985', bar: '#0EA5E9' },
+      '가슴': { bg: '#DBEAFE', text: '#1E40AF', bar: '#3B82F6' },
+      '어깨': { bg: '#E0E7FF', text: '#3730A3', bar: '#6366F1' },
+      '코어': { bg: '#DCFCE7', text: '#166534', bar: '#22C55E' },
+      '유산소': { bg: '#FCE7F3', text: '#9D174D', bar: '#EC4899' }
+    };
+
+    function createSets(count, weight, reps, isTime = false, isBodyweight = false) {
+      return Array.from({ length: count }, () => ({
+        weight: isTime || isBodyweight ? 0 : weight,
+        reps,
+        done: false
+      }));
+    }
+
+    const STORAGE_KEY = 'my_rise_v3_full';
+    const HISTORY_KEY = 'my_rise_v3_history';
+
+    const INITIAL_ROUTINE = [
+      { id: 'ex-1', name: '인클라인 런닝머신', part: '유산소', icon: 'treadmill', type: 'time', skipped: false, sets: createSets(1, 0, 5, true, false) },
+      { id: 'ex-2', name: '어시스트 풀 업', part: '등', icon: 'pullup_assist', type: 'weight', skipped: false, sets: createSets(3, 25, 10) },
+      { id: 'ex-3', name: '머신 힙 어브덕션', part: '엉덩이', icon: 'hip_abduction', type: 'weight', skipped: false, sets: createSets(4, 75, 15) },
+      { id: 'ex-4', name: '머신 플라이', part: '가슴', icon: 'pec_fly', type: 'weight', skipped: false, sets: createSets(4, 40, 13) },
+      { id: 'ex-5', name: '머신 레그 익스텐션', part: '하체', icon: 'leg_extension', type: 'weight', skipped: false, sets: createSets(4, 40, 13) },
+      { id: 'ex-6', name: '랫 풀 다운', part: '등', icon: 'lat_pulldown', type: 'weight', skipped: false, sets: createSets(4, 32, 13) },
+      { id: 'ex-7', name: '레그 프레스', part: '하체', icon: 'leg_press', type: 'weight', skipped: false, sets: createSets(4, 80, 15) },
+      { id: 'ex-8', name: '케이블 시티드 로우', part: '등', icon: 'seated_row', type: 'weight', skipped: false, sets: createSets(3, 40, 13) },
+      { id: 'ex-9', name: '머신 라잉 레그 컬', part: '하체', icon: 'lying_leg_curl', type: 'weight', skipped: false, sets: createSets(3, 35, 13) },
+      { id: 'ex-10', name: '덤벨 스탠딩 오버헤드 프레스', part: '어깨', icon: 'dumbbell_ohp', type: 'weight', skipped: false, sets: createSets(3, 8, 10) },
+      { id: 'ex-11', name: '백 익스텐션', part: '코어', icon: 'back_extension', type: 'bodyweight', skipped: false, sets: createSets(2, 0, 10, false, true) }
+    ];
+
+    const EXERCISE_CATALOG = [
+      { id: 'cat-1', name: '인클라인 런닝머신', part: '유산소', icon: 'treadmill', type: 'time', equipment: '런닝머신', defaultSets: 1, defaultWeight: 0, defaultReps: 5 },
+      { id: 'cat-2', name: '어시스트 풀 업', part: '등', icon: 'pullup_assist', type: 'weight', equipment: '머신', defaultSets: 3, defaultWeight: 25, defaultReps: 10 },
+      { id: 'cat-3', name: '머신 힙 어브덕션', part: '엉덩이', icon: 'hip_abduction', type: 'weight', equipment: '머신', defaultSets: 4, defaultWeight: 75, defaultReps: 15 },
+      { id: 'cat-4', name: '머신 플라이', part: '가슴', icon: 'pec_fly', type: 'weight', equipment: '머신', defaultSets: 4, defaultWeight: 40, defaultReps: 13 },
+      { id: 'cat-5', name: '머신 레그 익스텐션', part: '하체', icon: 'leg_extension', type: 'weight', equipment: '머신', defaultSets: 4, defaultWeight: 40, defaultReps: 13 },
+      { id: 'cat-6', name: '랫 풀 다운', part: '등', icon: 'lat_pulldown', type: 'weight', equipment: '케이블', defaultSets: 4, defaultWeight: 32, defaultReps: 13 },
+      { id: 'cat-7', name: '레그 프레스', part: '하체', icon: 'leg_press', type: 'weight', equipment: '머신', defaultSets: 4, defaultWeight: 80, defaultReps: 15 },
+      { id: 'cat-8', name: '케이블 시티드 로우', part: '등', icon: 'seated_row', type: 'weight', equipment: '케이블', defaultSets: 3, defaultWeight: 40, defaultReps: 13 },
+      { id: 'cat-9', name: '머신 라잉 레그 컬', part: '하체', icon: 'lying_leg_curl', type: 'weight', equipment: '머신', defaultSets: 3, defaultWeight: 35, defaultReps: 13 },
+      { id: 'cat-10', name: '덤벨 스탠딩 오버헤드 프레스', part: '어깨', icon: 'dumbbell_ohp', type: 'weight', equipment: '덤벨', defaultSets: 3, defaultWeight: 8, defaultReps: 10 },
+      { id: 'cat-11', name: '백 익스텐션', part: '코어', icon: 'back_extension', type: 'bodyweight', equipment: '벤치', defaultSets: 2, defaultWeight: 0, defaultReps: 10 },
+      { id: 'cat-12', name: '벤치 프레스', part: '가슴', icon: 'pec_fly', type: 'weight', equipment: '바벨', defaultSets: 4, defaultWeight: 60, defaultReps: 8 },
+      { id: 'cat-13', name: '인클라인 덤벨 프레스', part: '가슴', icon: 'dumbbell_ohp', type: 'weight', equipment: '덤벨', defaultSets: 4, defaultWeight: 16, defaultReps: 10 },
+      { id: 'cat-14', name: '딥스', part: '가슴', icon: 'pullup_assist', type: 'bodyweight', equipment: '맨몸', defaultSets: 3, defaultWeight: 0, defaultReps: 12 },
+      { id: 'cat-15', name: '케이블 크로스오버', part: '가슴', icon: 'pec_fly', type: 'weight', equipment: '케이블', defaultSets: 3, defaultWeight: 15, defaultReps: 15 },
+      { id: 'cat-16', name: '푸쉬업', part: '가슴', icon: 'back_extension', type: 'bodyweight', equipment: '맨몸', defaultSets: 3, defaultWeight: 0, defaultReps: 15 },
+      { id: 'cat-17', name: '바벨 스쿼트', part: '하체', icon: 'leg_press', type: 'weight', equipment: '바벨', defaultSets: 4, defaultWeight: 60, defaultReps: 10 },
+      { id: 'cat-18', name: '루마니안 데드리프트', part: '하체', icon: 'lying_leg_curl', type: 'weight', equipment: '바벨', defaultSets: 4, defaultWeight: 50, defaultReps: 10 },
+      { id: 'cat-19', name: '불가리안 스플릿 스쿼트', part: '하체', icon: 'dumbbell_ohp', type: 'weight', equipment: '덤벨', defaultSets: 3, defaultWeight: 10, defaultReps: 12 },
+      { id: 'cat-20', name: '스미스 머신 런지', part: '하체', icon: 'leg_press', type: 'weight', equipment: '스미스', defaultSets: 3, defaultWeight: 30, defaultReps: 12 },
+      { id: 'cat-21', name: '레그 프레스 카프 레이즈', part: '하체', icon: 'leg_press', type: 'weight', equipment: '머신', defaultSets: 3, defaultWeight: 60, defaultReps: 15 },
+      { id: 'cat-22', name: '힙 쓰러스트', part: '엉덩이', icon: 'hip_abduction', type: 'weight', equipment: '바벨', defaultSets: 4, defaultWeight: 50, defaultReps: 12 },
+      { id: 'cat-23', name: '케이블 킥백', part: '엉덩이', icon: 'hip_abduction', type: 'weight', equipment: '케이블', defaultSets: 3, defaultWeight: 10, defaultReps: 15 },
+      { id: 'cat-24', name: '바벨 로우', part: '등', icon: 'seated_row', type: 'weight', equipment: '바벨', defaultSets: 4, defaultWeight: 50, defaultReps: 10 },
+      { id: 'cat-25', name: '티바 로우', part: '등', icon: 'seated_row', type: 'weight', equipment: '머신', defaultSets: 3, defaultWeight: 40, defaultReps: 12 },
+      { id: 'cat-26', name: '원암 덤벨 로우', part: '등', icon: 'dumbbell_ohp', type: 'weight', equipment: '덤벨', defaultSets: 3, defaultWeight: 14, defaultReps: 12 },
+      { id: 'cat-27', name: '페이스 풀', part: '어깨', icon: 'lat_pulldown', type: 'weight', equipment: '케이블', defaultSets: 3, defaultWeight: 15, defaultReps: 15 },
+      { id: 'cat-28', name: '사이드 레터럴 레이즈', part: '어깨', icon: 'dumbbell_ohp', type: 'weight', equipment: '덤벨', defaultSets: 4, defaultWeight: 5, defaultReps: 15 },
+      { id: 'cat-29', name: '덤벨 프론트 레이즈', part: '어깨', icon: 'dumbbell_ohp', type: 'weight', equipment: '덤벨', defaultSets: 3, defaultWeight: 5, defaultReps: 12 },
+      { id: 'cat-30', name: '덤벨 컬', part: '어깨', icon: 'dumbbell_ohp', type: 'weight', equipment: '덤벨', defaultSets: 3, defaultWeight: 8, defaultReps: 12 },
+      { id: 'cat-31', name: '케이블 푸시다운', part: '어깨', icon: 'lat_pulldown', type: 'weight', equipment: '케이블', defaultSets: 3, defaultWeight: 20, defaultReps: 12 },
+      { id: 'cat-32', name: '행잉 레그 레이즈', part: '코어', icon: 'pullup_assist', type: 'bodyweight', equipment: '철봉', defaultSets: 3, defaultWeight: 0, defaultReps: 15 },
+      { id: 'cat-33', name: '플랭크', part: '코어', icon: 'back_extension', type: 'time', equipment: '매트', defaultSets: 3, defaultWeight: 0, defaultReps: 1 },
+      { id: 'cat-34', name: '천국의 계단', part: '유산소', icon: 'treadmill', type: 'time', equipment: '머신', defaultSets: 1, defaultWeight: 0, defaultReps: 15 }
+    ];
+
+    let state = {
+      tab: 'workout',
+      restPreset: 90,
+      weightStep: 2.5,
+      statsPeriod: 30,
+      selectedStatsExercise: '레그 프레스',
+      catalogFilter: '전체',
+      exercises: JSON.parse(JSON.stringify(INITIAL_ROUTINE))
+    };
+
+    let historyData = [];
+    let timerSeconds = 90;
+    let timerRunning = false;
+    let timerInterval = null;
+    let toastTimeout = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.exercises)) {
+            state = Object.assign(state, parsed);
+            timerSeconds = state.restPreset || 90;
+          }
+        }
+        const savedHist = localStorage.getItem(HISTORY_KEY);
+        if (savedHist) {
+          historyData = JSON.parse(savedHist) || [];
+        }
+      } catch (e) {
+        console.warn('localStorage load failed', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('localStorage save failed', e);
+      }
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(historyData));
+      } catch (e) {
+        console.warn('localStorage history save failed', e);
+      }
+    }
+
+    function saveWorkoutSession() {
+      const doneExercises = state.exercises
+        .filter(ex => !ex.skipped && ex.sets.some(s => s.done))
+        .map(ex => {
+          const doneSets = ex.sets.filter(s => s.done).map(s => ({ weight: s.weight, reps: s.reps }));
+          const volume = ex.type === 'weight'
+            ? doneSets.reduce((sum, s) => sum + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0)
+            : 0;
+          return { name: ex.name, part: ex.part, type: ex.type, sets: doneSets, volume };
+        });
+
+      if (doneExercises.length === 0) {
+        showToast('완료 체크된 세트가 없습니다');
+        return;
+      }
+
+      const totalSets = doneExercises.reduce((sum, ex) => sum + ex.sets.length, 0);
+      const totalVolume = doneExercises.reduce((sum, ex) => sum + ex.volume, 0);
+      const today = new Date().toISOString().slice(0, 10);
+
+      historyData.push({
+        date: today,
+        exerciseCount: doneExercises.length,
+        totalSets,
+        totalVolume,
+        exercises: doneExercises
+      });
+
+      saveHistory();
+      showToast(`오늘 운동 저장 완료! (${doneExercises.length}종목 · ${Math.round(totalVolume).toLocaleString()}kg)`);
+      switchTab('stats');
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.getElementById('viewWorkout').classList.toggle('hidden', tab !== 'workout');
+      document.getElementById('viewStats').classList.toggle('hidden', tab !== 'stats');
+
+      const tw = document.getElementById('tabWorkout');
+      const ts = document.getElementById('tabStats');
+      if (tab === 'workout') {
+        tw.className = 'py-2 rounded-xl text-xs font-bold transition-all bg-white text-blue-600 shadow-sm';
+        ts.className = 'py-2 rounded-xl text-xs font-bold transition-all text-slate-500';
+      } else {
+        ts.className = 'py-2 rounded-xl text-xs font-bold transition-all bg-white text-blue-600 shadow-sm';
+        tw.className = 'py-2 rounded-xl text-xs font-bold transition-all text-slate-500';
+        renderStats();
+      }
+      saveState();
+    }
+
+    function setWeightStep(step) {
+      state.weightStep = step;
+      saveState();
+      updateWeightStepUI();
+      showToast(`무게 증감 단위가 ${step}kg으로 설정되었습니다`);
+    }
+
+    function updateWeightStepUI() {
+      document.querySelectorAll('.step-chip').forEach(btn => {
+        const val = Number(btn.getAttribute('data-step'));
+        if (val === Number(state.weightStep)) {
+          btn.className = 'step-chip px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-blue-600 text-white shadow-sm';
+        } else {
+          btn.className = 'step-chip px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-slate-100 text-slate-600 hover:bg-slate-200';
+        }
+      });
+    }
+
+    function calculateStats() {
+      const partOrder = ['하체', '등', '엉덩이', '가슴', '어깨', '코어', '유산소'];
+      const parts = {};
+      partOrder.forEach(p => {
+        parts[p] = { plannedSets: 0, doneSets: 0, doneVolume: 0, plannedVolume: 0 };
+      });
+
+      let totalDoneSets = 0;
+      let totalPlannedSets = 0;
+      let totalDoneVolume = 0;
+
+      state.exercises.forEach(ex => {
+        if (ex.skipped) return;
+        if (!parts[ex.part]) {
+          parts[ex.part] = { plannedSets: 0, doneSets: 0, doneVolume: 0, plannedVolume: 0 };
+        }
+        ex.sets.forEach(s => {
+          parts[ex.part].plannedSets += 1;
+          totalPlannedSets += 1;
+          const vol = ex.type === 'weight' ? (Number(s.weight) || 0) * (Number(s.reps) || 0) : 0;
+          parts[ex.part].plannedVolume += vol;
+          if (s.done) {
+            parts[ex.part].doneSets += 1;
+            totalDoneSets += 1;
+            parts[ex.part].doneVolume += vol;
+            totalDoneVolume += vol;
+          }
+        });
+      });
+
+      return { parts, totalDoneSets, totalPlannedSets, totalDoneVolume };
+    }
+
+    function renderAll() {
+      updateWeightStepUI();
+      renderSummaryPills();
+      renderExerciseList();
+      if (state.tab === 'stats') renderStats();
+      updatePresetButtons();
+    }
+
+    function renderSummaryPills() {
+      const { parts, totalDoneSets, totalPlannedSets, totalDoneVolume } = calculateStats();
+      document.getElementById('totalVolumeDisplay').textContent = Math.round(totalDoneVolume).toLocaleString();
+      document.getElementById('totalSetsDisplay').textContent = `${totalDoneSets} / ${totalPlannedSets} 세트`;
+
+      const activeCount = state.exercises.filter(e => !e.skipped).length;
+      const skippedCount = state.exercises.length - activeCount;
+      document.getElementById('activeCountLabel').textContent = skippedCount > 0 ? `${activeCount}개 (스킵 ${skippedCount})` : `${activeCount}개`;
+
+      const container = document.getElementById('bodyPartPills');
+      container.innerHTML = Object.entries(parts)
+        .filter(([, data]) => data.plannedSets > 0)
+        .map(([part, data]) => {
+          const style = BODY_PART_STYLES[part] || BODY_PART_STYLES['코어'];
+          return `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-tight" style="background-color: ${style.bg}; color: ${style.text};">
+            ${part} ${data.doneSets}/${data.plannedSets}세트
+          </span>`;
+        }).join('');
+    }
+
+    function renderExerciseList() {
+      const list = document.getElementById('exerciseList');
+      list.innerHTML = state.exercises.map((ex, index) => {
+        const style = BODY_PART_STYLES[ex.part] || BODY_PART_STYLES['코어'];
+        const doneCount = ex.sets.filter(s => s.done).length;
+        const allDone = doneCount === ex.sets.length && ex.sets.length > 0;
+        const svg = EQUIPMENT_SVGS[ex.icon] || EQUIPMENT_SVGS['dumbbell_ohp'];
+
+        return `
+        <article class="card-surface rounded-3xl p-4 ${ex.skipped ? 'opacity-55' : ''}" data-id="${ex.id}">
+          <div class="flex items-start gap-3">
+            <button onclick="openPreviewModal('${ex.id}')" class="w-[72px] h-[56px] rounded-2xl overflow-hidden shrink-0 border shadow-sm relative group active:scale-95 transition" style="border-color: var(--border-color);" title="기구 크게 보기">
+              ${svg}
+              <span class="absolute bottom-1 right-1 bg-slate-900/60 text-white rounded-md p-0.5">
+                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z"/></svg>
+              </span>
+            </button>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background-color: ${style.bg}; color: ${style.text};">${ex.part}</span>
+                ${ex.skipped ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">스킵됨</span>` : ''}
+                ${allDone && !ex.skipped ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-600">완료</span>` : ''}
+              </div>
+              <h3 class="text-[15px] font-extrabold mt-1 text-slate-900 truncate ${ex.skipped ? 'line-through' : ''}">${ex.name}</h3>
+              <p class="text-[11px] font-medium text-slate-400 mt-0.5">
+                ${ex.sets.length}세트 중 <strong class="text-slate-700">${doneCount}</strong>세트 완료
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 mt-3 pt-3 border-t" style="border-color: var(--border-color);">
+            <div class="flex items-center gap-1.5">
+              <button onclick="moveExercise(${index}, -1)" ${index === 0 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl sub-surface text-[11px] font-bold text-slate-700 flex items-center gap-0.5 disabled:opacity-30 active:scale-95 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+                위로
+              </button>
+              <button onclick="moveExercise(${index}, 1)" ${index === state.exercises.length - 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl sub-surface text-[11px] font-bold text-slate-700 flex items-center gap-0.5 disabled:opacity-30 active:scale-95 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                아래로
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="toggleSkip(${index})" class="px-3 py-1.5 rounded-xl text-[11px] font-bold active:scale-95 transition ${ex.skipped ? 'bg-blue-50 text-blue-600' : 'sub-surface text-slate-600'}">
+                ${ex.skipped ? '다시 포함' : '스킵'}
+              </button>
+            </div>
+          </div>
+
+          ${ex.skipped ? '' : `
+          <div class="mt-3 space-y-2">
+            ${ex.sets.map((s, sIdx) => `
+              <div class="rounded-2xl p-2 flex items-center gap-1.5 transition-colors ${s.done ? 'bg-blue-50/90 border border-blue-200/70' : 'bg-slate-50 border border-slate-100'}">
+                <div class="w-6 text-center text-xs font-black shrink-0 ${s.done ? 'text-blue-600' : 'text-slate-400'}">${sIdx + 1}</div>
+
+                ${ex.type === 'weight' ? `
+                <div class="flex-1 flex items-center justify-between gap-1 bg-white rounded-xl p-1 border border-slate-200/70">
+                  <button onclick="stepSetValue(${index}, ${sIdx}, 'weight', -1)" class="stepper-btn w-7 h-7 rounded-lg flex items-center justify-center font-black text-sm">−</button>
+                  <button onclick="promptDirectEdit(${index}, ${sIdx}, 'weight')" class="text-center leading-tight min-w-[40px] active:bg-slate-100 rounded-md px-0.5">
+                    <div class="text-[13px] font-extrabold text-slate-900 tabular-nums">${s.weight}</div>
+                    <div class="text-[9px] font-bold text-slate-400">kg</div>
+                  </button>
+                  <button onclick="stepSetValue(${index}, ${sIdx}, 'weight', 1)" class="stepper-btn w-7 h-7 rounded-lg flex items-center justify-center font-black text-sm">+</button>
+                </div>
+                ` : `
+                <div class="flex-1 text-center text-xs font-bold text-slate-400 py-2">
+                  ${ex.type === 'time' ? '유산소' : '맨몸 운동'}
+                </div>
+                `}
+
+                <div class="flex-1 flex items-center justify-between gap-1 bg-white rounded-xl p-1 border border-slate-200/70">
+                  <button onclick="stepSetValue(${index}, ${sIdx}, 'reps', -1)" class="stepper-btn w-7 h-7 rounded-lg flex items-center justify-center font-black text-sm">−</button>
+                  <button onclick="promptDirectEdit(${index}, ${sIdx}, 'reps')" class="text-center leading-tight min-w-[34px] active:bg-slate-100 rounded-md px-0.5">
+                    <div class="text-[13px] font-extrabold text-slate-900 tabular-nums">${s.reps}</div>
+                    <div class="text-[9px] font-bold text-slate-400">${ex.type === 'time' ? '분' : '회'}</div>
+                  </button>
+                  <button onclick="stepSetValue(${index}, ${sIdx}, 'reps', 1)" class="stepper-btn w-7 h-7 rounded-lg flex items-center justify-center font-black text-sm">+</button>
+                </div>
+
+                <button onclick="toggleSetDone(${index}, ${sIdx})" class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition active:scale-90 ${s.done ? 'bg-blue-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-300'}">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                </button>
+              </div>
+            `).join('')}
+
+            <div class="flex items-center justify-between gap-1.5 pt-1">
+              <button onclick="addSet(${index})" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-[11px] font-bold text-slate-600 hover:bg-slate-200 transition">+ 세트 추가</button>
+              <button onclick="unifyFirstSet(${index})" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-[11px] font-bold text-slate-600 hover:bg-slate-200 transition">1세트 값 통일</button>
+              <button onclick="removeLastSet(${index})" class="px-3 py-1.5 rounded-xl bg-slate-100 text-[11px] font-bold text-slate-500 hover:bg-red-50 hover:text-red-500 transition">− 삭제</button>
+            </div>
+          </div>
+          `}
+        </article>`;
+      }).join('');
+    }
+
+    function moveExercise(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= state.exercises.length) return;
+      const temp = state.exercises[index];
+      state.exercises[index] = state.exercises[target];
+      state.exercises[target] = temp;
+      saveState();
+      renderAll();
+    }
+
+    function toggleSkip(index) {
+      state.exercises[index].skipped = !state.exercises[index].skipped;
+      saveState();
+      renderAll();
+    }
+
+    function stepSetValue(exIdx, setIdx, field, direction) {
+      const ex = state.exercises[exIdx];
+      const s = ex.sets[setIdx];
+      const step = field === 'weight' ? Number(state.weightStep || 2.5) : 1;
+      s[field] = Math.max(0, Math.round((Number(s[field]) + direction * step) * 10) / 10);
+      saveState();
+      renderAll();
+    }
+
+    function toggleSetDone(exIdx, setIdx) {
+      const s = state.exercises[exIdx].sets[setIdx];
+      s.done = !s.done;
+      saveState();
+      renderAll();
+      if (s.done) {
+        startRestTimer(state.restPreset || 90);
+      }
+    }
+
+    function addSet(exIdx) {
+      const ex = state.exercises[exIdx];
+      const last = ex.sets[ex.sets.length - 1] || { weight: 0, reps: 10 };
+      ex.sets.push({ weight: last.weight, reps: last.reps, done: false });
+      saveState();
+      renderAll();
+    }
+
+    function removeLastSet(exIdx) {
+      const ex = state.exercises[exIdx];
+      if (ex.sets.length <= 1) return;
+      ex.sets.pop();
+      saveState();
+      renderAll();
+    }
+
+    function unifyFirstSet(exIdx) {
+      const ex = state.exercises[exIdx];
+      if (ex.sets.length <= 1) return;
+      const first = ex.sets[0];
+      ex.sets.forEach(s => {
+        s.weight = first.weight;
+        s.reps = first.reps;
+      });
+      saveState();
+      renderAll();
+      showToast('모든 세트를 1세트 값으로 통일했습니다');
+    }
+
+    function setStatsPeriod(days) {
+      state.statsPeriod = days;
+      saveState();
+      renderStats();
+    }
+
+    function getFilteredSessions() {
+      if (!state.statsPeriod || state.statsPeriod === 0) return [...historyData].sort((a, b) => a.date.localeCompare(b.date));
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - state.statsPeriod);
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      return historyData.filter(s => s.date >= cutoffStr).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function renderStats() {
+      const labels = { 7: '최근 7일', 30: '최근 30일', 90: '최근 90일', 0: '전체' };
+      document.getElementById('statsPeriodBadge').textContent = labels[state.statsPeriod] || '최근 30일';
+      document.querySelectorAll('.period-btn').forEach(btn => {
+        const val = Number(btn.getAttribute('data-period'));
+        if (val === Number(state.statsPeriod)) {
+          btn.className = 'period-btn py-2 rounded-xl text-[11px] font-bold transition bg-blue-600 text-white shadow-sm';
+        } else {
+          btn.className = 'period-btn py-2 rounded-xl text-[11px] font-bold transition text-slate-500 hover:bg-slate-100';
+        }
+      });
+
+      const sessions = getFilteredSessions();
+      const totalSessions = sessions.length;
+      const totalSets = sessions.reduce((sum, s) => sum + (s.totalSets || 0), 0);
+      const totalVolume = sessions.reduce((sum, s) => sum + (s.totalVolume || 0), 0);
+      const avgExercises = totalSessions > 0
+        ? (sessions.reduce((sum, s) => sum + (s.exerciseCount || s.exercises.length), 0) / totalSessions).toFixed(1)
+        : '0.0';
+
+      document.getElementById('statsSummaryGrid').innerHTML = `
+        <div class="sub-surface rounded-2xl p-3">
+          <div class="text-[10px] font-bold text-slate-400">총 운동 횟수</div>
+          <div class="text-lg font-black text-slate-900 mt-0.5">${totalSessions}<span class="text-xs font-bold text-slate-400 ml-0.5">회</span></div>
+        </div>
+        <div class="sub-surface rounded-2xl p-3">
+          <div class="text-[10px] font-bold text-slate-400">총 완료 세트</div>
+          <div class="text-lg font-black text-slate-900 mt-0.5">${totalSets}<span class="text-xs font-bold text-slate-400 ml-0.5">세트</span></div>
+        </div>
+        <div class="sub-surface rounded-2xl p-3">
+          <div class="text-[10px] font-bold text-slate-400">총 누적 볼륨</div>
+          <div class="text-lg font-black text-blue-600 mt-0.5">${Math.round(totalVolume).toLocaleString()}<span class="text-xs font-bold text-slate-400 ml-0.5">kg</span></div>
+        </div>
+        <div class="sub-surface rounded-2xl p-3">
+          <div class="text-[10px] font-bold text-slate-400">평균 운동 종목 수</div>
+          <div class="text-lg font-black text-slate-900 mt-0.5">${avgExercises}<span class="text-xs font-bold text-slate-400 ml-0.5">종목</span></div>
+        </div>
+      `;
+
+      const partTotals = {};
+      sessions.forEach(sess => {
+        (sess.exercises || []).forEach(ex => {
+          if (!partTotals[ex.part]) partTotals[ex.part] = { sets: 0, volume: 0 };
+          partTotals[ex.part].sets += ex.sets.length;
+          partTotals[ex.part].volume += ex.volume || 0;
+        });
+      });
+
+      const maxVol = Math.max(100, ...Object.values(partTotals).map(p => p.volume));
+      const barContainer = document.getElementById('statsBarList');
+      const entries = Object.entries(partTotals).sort((a, b) => b[1].volume - a[1].volume || b[1].sets - a[1].sets);
+      barContainer.innerHTML = entries.length === 0
+        ? `<div class="text-xs text-slate-400 text-center py-4">선택한 기간에 저장된 운동 기록이 없습니다.</div>`
+        : entries.map(([part, data]) => {
+            const style = BODY_PART_STYLES[part] || BODY_PART_STYLES['코어'];
+            const pct = data.volume > 0 ? Math.max(6, Math.round((data.volume / maxVol) * 100)) : 20;
+            return `
+              <div>
+                <div class="flex items-center justify-between text-xs font-bold text-slate-800 mb-1.5">
+                  <span>${part} <span class="font-medium text-slate-400">(${data.sets}세트)</span></span>
+                  <span>${data.volume > 0 ? `${Math.round(data.volume).toLocaleString()} kg` : `${data.sets}세트`}</span>
+                </div>
+                <div class="w-full h-3 rounded-full sub-surface overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${style.bar};"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      const exNamesSet = new Set();
+      sessions.forEach(s => s.exercises.forEach(e => exNamesSet.add(e.name)));
+      state.exercises.forEach(e => exNamesSet.add(e.name));
+      const exNames = Array.from(exNamesSet);
+      const select = document.getElementById('statsExerciseSelect');
+      if (!exNames.includes(state.selectedStatsExercise) && exNames.length > 0) {
+        state.selectedStatsExercise = exNames[0];
+      }
+      select.innerHTML = exNames.map(n => `<option value="${n}" ${n === state.selectedStatsExercise ? 'selected' : ''}>${n}</option>`).join('');
+      renderIndividualExerciseStats();
+
+      const newestFirst = [...sessions].reverse();
+      document.getElementById('historyCountLabel').textContent = `총 ${newestFirst.length}회`;
+      document.getElementById('statsHistoryList').innerHTML = newestFirst.length === 0
+        ? `<div class="text-xs text-slate-400 text-center py-4">기록된 세션이 없습니다.</div>`
+        : newestFirst.slice(0, 12).map(s => `
+          <div class="rounded-2xl p-3 sub-surface flex items-center justify-between">
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">${s.date}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${s.exerciseCount}종목 · ${s.totalSets}세트 완료</div>
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-black text-blue-600">${Math.round(s.totalVolume).toLocaleString()} kg</div>
+              <div class="text-[10px] font-bold text-slate-400">총 볼륨</div>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    function renderIndividualExerciseStats() {
+      const select = document.getElementById('statsExerciseSelect');
+      const targetName = select.value;
+      state.selectedStatsExercise = targetName;
+      const sessions = getFilteredSessions();
+
+      const records = [];
+      let totalVol = 0;
+      let maxWeight = 0;
+
+      sessions.forEach(sess => {
+        const found = (sess.exercises || []).find(e => e.name === targetName);
+        if (found) {
+          const topW = found.sets.reduce((m, s) => Math.max(m, Number(s.weight) || 0), 0);
+          totalVol += found.volume || 0;
+          maxWeight = Math.max(maxWeight, topW);
+          records.push({
+            date: sess.date,
+            setsCount: found.sets.length,
+            topWeight: topW,
+            volume: Math.round(found.volume || 0),
+            type: found.type
+          });
+        }
+      });
+
+      const body = document.getElementById('individualStatsBody');
+      if (records.length === 0) {
+        body.innerHTML = `<div class="text-xs text-slate-400 text-center py-5">선택한 기간에 '${targetName}' 기록이 없습니다.</div>`;
+        return;
+      }
+
+      const maxBarVal = Math.max(1, ...records.map(r => r.volume > 0 ? r.volume : r.setsCount));
+      const chartBars = records.slice(-10).map(r => {
+        const val = r.volume > 0 ? r.volume : r.setsCount;
+        const hPct = Math.max(12, Math.round((val / maxBarVal) * 100));
+        return `
+          <div class="flex-1 flex flex-col items-center gap-1 min-w-0">
+            <span class="text-[9px] font-bold text-slate-500 tabular-nums">${r.volume > 0 ? r.topWeight : r.setsCount}</span>
+            <div class="w-full h-20 rounded-lg bg-slate-100 flex items-end overflow-hidden p-0.5">
+              <div class="w-full rounded-md bg-blue-500 transition-all" style="height: ${hPct}%;"></div>
+            </div>
+            <span class="text-[9px] font-semibold text-slate-400 truncate w-full text-center">${r.date.slice(5)}</span>
+          </div>
+        `;
+      }).join('');
+
+      const recentRows = [...records].reverse().slice(0, 6).map(r => `
+        <div class="flex items-center justify-between py-2 border-b last:border-b-0 text-xs" style="border-color: var(--border-color);">
+          <span class="font-bold text-slate-700">${r.date}</span>
+          <span class="text-slate-500">${r.setsCount}세트 · ${r.topWeight > 0 ? `최고 ${r.topWeight}kg` : r.type === 'time' ? '유산소' : '맨몸'}</span>
+          <span class="font-extrabold text-slate-900">${r.volume > 0 ? `${r.volume.toLocaleString()} kg` : '-'}</span>
+        </div>
+      `).join('');
+
+      body.innerHTML = `
+        <div class="grid grid-cols-3 gap-2 mb-4">
+          <div class="sub-surface rounded-2xl p-2.5 text-center">
+            <div class="text-[10px] font-bold text-slate-400">수행 횟수</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5">${records.length}회</div>
+          </div>
+          <div class="sub-surface rounded-2xl p-2.5 text-center">
+            <div class="text-[10px] font-bold text-slate-400">총 볼륨</div>
+            <div class="text-sm font-black text-blue-600 mt-0.5">${Math.round(totalVol).toLocaleString()}kg</div>
+          </div>
+          <div class="sub-surface rounded-2xl p-2.5 text-center">
+            <div class="text-[10px] font-bold text-slate-400">최고 중량</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5">${maxWeight}kg</div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <div class="text-[10px] font-bold text-slate-400 mb-2">일자별 볼륨 추이 (막대 위 숫자: 최고 kg / 세트)</div>
+          <div class="flex items-end gap-1.5">${chartBars}</div>
+        </div>
+        <div class="pt-2 border-t" style="border-color: var(--border-color);">
+          ${recentRows}
+        </div>
+      `;
+    }
+
+    function promptDirectEdit(exIdx, setIdx, field) {
+      const ex = state.exercises[exIdx];
+      const s = ex.sets[setIdx];
+      const label = field === 'weight' ? '무게 (kg)' : (ex.type === 'time' ? '시간 (분)' : '횟수 (회)');
+      const val = window.prompt(`${ex.name} ${setIdx + 1}세트 ${label} 입력:`, s[field]);
+      if (val !== null && val !== '' && !isNaN(Number(val))) {
+        s[field] = Math.max(0, Math.round(Number(val) * 10) / 10);
+        saveState();
+        renderAll();
+      }
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = (sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerUI() {
+      document.getElementById('timerDisplay').textContent = formatTime(timerSeconds);
+      document.getElementById('timerIconPlay').classList.toggle('hidden', timerRunning);
+      document.getElementById('timerIconPause').classList.toggle('hidden', !timerRunning);
+      document.getElementById('timerStatusLabel').textContent = timerRunning ? '휴식 진행 중...' : '휴식 타이머';
+    }
+
+    function updatePresetButtons() {
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const val = Number(btn.getAttribute('data-preset'));
+        if (val === state.restPreset) {
+          btn.className = 'preset-btn px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 bg-blue-600 text-white shadow-sm';
+        } else {
+          btn.className = 'preset-btn px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 bg-slate-100 text-slate-600';
+        }
+      });
+    }
+
+    function setRestPreset(sec) {
+      state.restPreset = sec;
+      timerSeconds = sec;
+      saveState();
+      updatePresetButtons();
+      updateTimerUI();
+      showToast(`휴식 시간이 ${sec}초로 설정되었습니다`);
+    }
+
+    function startRestTimer(sec) {
+      clearInterval(timerInterval);
+      timerSeconds = sec;
+      timerRunning = true;
+      document.getElementById('restTimerCard').classList.remove('timer-alert');
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        timerSeconds -= 1;
+        if (timerSeconds <= 0) {
+          timerSeconds = 0;
+          clearInterval(timerInterval);
+          timerRunning = false;
+          updateTimerUI();
+          onTimerFinished();
+        } else {
+          updateTimerUI();
+        }
+      }, 1000);
+    }
+
+    function toggleTimerPause() {
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+      } else {
+        if (timerSeconds <= 0) timerSeconds = state.restPreset;
+        startRestTimer(timerSeconds);
+        return;
+      }
+      updateTimerUI();
+    }
+
+    function adjustTimer(delta) {
+      timerSeconds = Math.max(0, timerSeconds + delta);
+      updateTimerUI();
+    }
+
+    function skipTimer() {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerSeconds = state.restPreset;
+      document.getElementById('restTimerCard').classList.remove('timer-alert');
+      updateTimerUI();
+    }
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = [587.33, 880];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.16);
+          gain.gain.setValueAtTime(0.001, now + i * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.25, now + i * 0.16 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.16);
+          osc.stop(now + i * 0.16 + 0.48);
+        });
+      } catch (e) {
+        console.warn('Web Audio API chime skipped', e);
+      }
+    }
+
+    function onTimerFinished() {
+      playChime();
+      if (navigator.vibrate) {
+        try { navigator.vibrate([200, 100, 200]); } catch (e) {}
+      }
+      const card = document.getElementById('restTimerCard');
+      card.classList.add('timer-alert');
+      showToast('휴식 끝! 다음 세트를 시작하세요 💪');
+      setTimeout(() => card.classList.remove('timer-alert'), 4500);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function openPreviewModal(exId) {
+      const ex = state.exercises.find(e => e.id === exId);
+      if (!ex) return;
+      const style = BODY_PART_STYLES[ex.part] || BODY_PART_STYLES['코어'];
+      const badge = document.getElementById('previewPartBadge');
+      badge.textContent = ex.part;
+      badge.style.backgroundColor = style.bg;
+      badge.style.color = style.text;
+      document.getElementById('previewTitle').textContent = ex.name;
+      document.getElementById('previewSvgContainer').innerHTML = EQUIPMENT_SVGS[ex.icon] || EQUIPMENT_SVGS['dumbbell_ohp'];
+      document.getElementById('previewDesc').textContent = EQUIPMENT_DESC[ex.icon] || '정확한 자세와 일정한 템포로 수행하세요.';
+      const modal = document.getElementById('previewModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePreviewModal() {
+      const modal = document.getElementById('previewModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openAddModal() {
+      state.catalogFilter = '전체';
+      document.getElementById('catalogSearchInput').value = '';
+      renderCatalogFilters();
+      renderEquipmentCatalog();
+      const modal = document.getElementById('addModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function setCatalogFilter(part) {
+      state.catalogFilter = part;
+      renderCatalogFilters();
+      renderEquipmentCatalog();
+    }
+
+    function renderCatalogFilters() {
+      const parts = ['전체', '하체', '등', '엉덩이', '가슴', '어깨', '코어', '유산소'];
+      document.getElementById('catalogPartFilters').innerHTML = parts.map(p => {
+        const active = state.catalogFilter === p;
+        return `<button onclick="setCatalogFilter('${p}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition ${active ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600'}">${p}</button>`;
+      }).join('');
+    }
+
+    function renderEquipmentCatalog() {
+      const q = (document.getElementById('catalogSearchInput').value || '').trim().toLowerCase();
+      const filter = state.catalogFilter;
+      const filtered = EXERCISE_CATALOG.filter(item => {
+        const matchPart = filter === '전체' || item.part === filter;
+        const matchQuery = !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.part.toLowerCase().includes(q) ||
+          (item.equipment && item.equipment.toLowerCase().includes(q));
+        return matchPart && matchQuery;
+      });
+
+      const grid = document.getElementById('equipmentCatalogGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-2xl">검색 결과가 없습니다. 아래에서 직접 만들어 추가해 보세요!</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const style = BODY_PART_STYLES[item.part] || BODY_PART_STYLES['코어'];
+        return `
+        <div class="bg-slate-50 rounded-2xl p-2.5 flex items-center gap-2.5 border" style="border-color: var(--border-color);">
+          <div class="w-14 h-11 rounded-xl overflow-hidden shrink-0 border bg-white" style="border-color: var(--border-color);">
+            ${EQUIPMENT_SVGS[item.icon] || EQUIPMENT_SVGS['dumbbell_ohp']}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1 mb-0.5">
+              <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold" style="background-color: ${style.bg}; color: ${style.text};">${item.part}</span>
+              <span class="text-[10px] font-semibold text-slate-400">${item.equipment || ''}</span>
+            </div>
+            <div class="text-xs font-extrabold text-slate-900 truncate">${item.name}</div>
+          </div>
+          <button onclick="addExerciseFromCatalog('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] font-bold shrink-0 active:scale-95 transition">
+            추가
+          </button>
+        </div>`;
+      }).join('');
+    }
+
+    function addExerciseFromCatalog(catalogId) {
+      const tpl = EXERCISE_CATALOG.find(e => e.id === catalogId);
+      if (!tpl) return;
+      const newEx = {
+        id: 'ex-' + Date.now(),
+        name: tpl.name,
+        part: tpl.part,
+        icon: tpl.icon,
+        type: tpl.type,
+        skipped: false,
+        sets: createSets(tpl.defaultSets, tpl.defaultWeight, tpl.defaultReps, tpl.type === 'time', tpl.type === 'bodyweight')
+      };
+      state.exercises.push(newEx);
+      saveState();
+      closeAddModal();
+      renderAll();
+      showToast(`${newEx.name} 추가됨`);
+    }
+
+    function addCustomExercise() {
+      const nameInput = document.getElementById('customExName');
+      const name = (nameInput.value || '').trim();
+      if (!name) {
+        showToast('운동 이름을 입력해 주세요');
+        nameInput.focus();
+        return;
+      }
+      const part = document.getElementById('customExPart').value;
+      const type = document.getElementById('customExType').value;
+      const iconMap = { '하체': 'leg_press', '등': 'lat_pulldown', '엉덩이': 'hip_abduction', '가슴': 'pec_fly', '어깨': 'dumbbell_ohp', '코어': 'back_extension', '유산소': 'treadmill' };
+      const newEx = {
+        id: 'custom-' + Date.now(),
+        name,
+        part,
+        icon: iconMap[part] || 'dumbbell_ohp',
+        type,
+        skipped: false,
+        sets: createSets(type === 'time' ? 1 : 3, type === 'weight' ? 20 : 0, type === 'time' ? 10 : 12, type === 'time', type === 'bodyweight')
+      };
+      state.exercises.push(newEx);
+      saveState();
+      nameInput.value = '';
+      closeAddModal();
+      renderAll();
+      showToast(`'${name}' 커스텀 운동이 추가되었습니다`);
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('addModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetWorkout() {
+      state.exercises.forEach(ex => {
+        ex.sets.forEach(s => s.done = false);
+      });
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('오늘 완료 체크가 초기화되었습니다');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const now = new Date();
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      document.getElementById('headerDate').textContent = `${now.getMonth() + 1}/${now.getDate()} (${days[now.getDay()]}) · 오후 운동`;
+
+      loadState();
+      switchTab(state.tab || 'workout');
+      updateTimerUI();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
