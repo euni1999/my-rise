@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="MY RISE" />
   <meta name="theme-color" content="#F4F6F8" />
-   <link rel="apple-touch-icon" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
   <link rel="icon" type="image/png" href="./icon.png" />
   <title>MY RISE — 나만의 운동 기록 앱</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -175,16 +175,24 @@
       </section>
 
       <!-- Action Row -->
-      <div class="flex items-center justify-between px-1">
-        <div class="text-xs font-bold text-slate-500">
+      <div class="flex items-center justify-between px-1 gap-2">
+        <div class="text-xs font-bold text-slate-500 shrink-0">
           루틴 종목 <span id="activeCountLabel" class="font-extrabold text-slate-900"></span>
         </div>
-        <button onclick="openAddModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold accent-btn shadow-sm active:scale-95 transition">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-          </svg>
-          신규 운동 검색 / 추가
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button onclick="openRoutineModal('my')" class="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border text-slate-700 shadow-sm active:scale-95 transition" style="border-color: var(--border-color);">
+            <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+            </svg>
+            루틴·추천
+          </button>
+          <button onclick="openAddModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold accent-btn shadow-sm active:scale-95 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            운동 추가
+          </button>
+        </div>
       </div>
 
       <!-- Exercise Cards List -->
@@ -340,6 +348,40 @@
           <button onclick="closeResetModal()" class="py-2.5 rounded-xl sub-surface text-xs font-bold text-slate-700">취소</button>
           <button onclick="confirmResetWorkout()" class="py-2.5 rounded-xl text-xs font-bold text-white bg-red-500">초기화</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ROUTINE MANAGER MODAL (My Routines / Recent / Recommended) -->
+    <div id="routineModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3" onclick="if(event.target===this) closeRoutineModal()">
+      <div class="card-surface w-full max-w-[460px] rounded-3xl p-5 max-h-[88vh] flex flex-col shadow-2xl">
+        <div class="flex items-center justify-between mb-3 shrink-0">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">루틴 관리 · 추천 프로그램</h3>
+            <p class="text-[11px] text-slate-500">내 루틴 저장/전환, 최근 운동 불러오기, 추천 루틴 선택</p>
+          </div>
+          <button onclick="closeRoutineModal()" class="p-2 rounded-xl sub-surface text-slate-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Routine Modal Tabs -->
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100 mb-3 shrink-0">
+          <button id="rtTabMy" onclick="switchRoutineTab('my')" class="py-2 rounded-xl text-[11px] font-bold transition">내 루틴</button>
+          <button id="rtTabRecent" onclick="switchRoutineTab('recent')" class="py-2 rounded-xl text-[11px] font-bold transition">최근 운동</button>
+          <button id="rtTabRec" onclick="switchRoutineTab('rec')" class="py-2 rounded-xl text-[11px] font-bold transition">추천 루틴</button>
+        </div>
+
+        <!-- Save Current Routine Form (Visible in 'my' tab) -->
+        <div id="saveRoutineBox" class="mb-3 p-3 rounded-2xl bg-blue-50/70 border border-blue-100 shrink-0">
+          <div class="text-[11px] font-extrabold text-blue-900 mb-1.5">현재 운동 목록을 새 루틴으로 저장</div>
+          <div class="flex items-center gap-1.5">
+            <input id="newRoutineNameInput" type="text" placeholder="예: 하체·등 집중 데이" class="flex-1 px-3 py-2 rounded-xl bg-white border text-xs font-semibold text-slate-900 outline-none focus:border-blue-500" style="border-color: var(--border-color);" />
+            <button onclick="saveCurrentAsRoutine()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 shrink-0 active:scale-95 transition">저장</button>
+          </div>
+        </div>
+
+        <!-- Scrollable List Container -->
+        <div id="routineModalBody" class="flex-1 overflow-y-auto pr-1 space-y-2.5"></div>
       </div>
     </div>
 
@@ -570,19 +612,64 @@
 
     const STORAGE_KEY = 'my_rise_v3_full';
     const HISTORY_KEY = 'my_rise_v3_history';
+    const ROUTINES_KEY = 'my_rise_v3_routines';
 
-    const INITIAL_ROUTINE = [
-      { id: 'ex-1', name: '인클라인 런닝머신', part: '유산소', icon: 'treadmill', type: 'time', skipped: false, sets: createSets(1, 0, 5, true, false) },
-      { id: 'ex-2', name: '어시스트 풀 업', part: '등', icon: 'pullup_assist', type: 'weight', skipped: false, sets: createSets(3, 25, 10) },
-      { id: 'ex-3', name: '머신 힙 어브덕션', part: '엉덩이', icon: 'hip_abduction', type: 'weight', skipped: false, sets: createSets(4, 75, 15) },
-      { id: 'ex-4', name: '머신 플라이', part: '가슴', icon: 'pec_fly', type: 'weight', skipped: false, sets: createSets(4, 40, 13) },
-      { id: 'ex-5', name: '머신 레그 익스텐션', part: '하체', icon: 'leg_extension', type: 'weight', skipped: false, sets: createSets(4, 40, 13) },
-      { id: 'ex-6', name: '랫 풀 다운', part: '등', icon: 'lat_pulldown', type: 'weight', skipped: false, sets: createSets(4, 32, 13) },
-      { id: 'ex-7', name: '레그 프레스', part: '하체', icon: 'leg_press', type: 'weight', skipped: false, sets: createSets(4, 80, 15) },
-      { id: 'ex-8', name: '케이블 시티드 로우', part: '등', icon: 'seated_row', type: 'weight', skipped: false, sets: createSets(3, 40, 13) },
-      { id: 'ex-9', name: '머신 라잉 레그 컬', part: '하체', icon: 'lying_leg_curl', type: 'weight', skipped: false, sets: createSets(3, 35, 13) },
-      { id: 'ex-10', name: '덤벨 스탠딩 오버헤드 프레스', part: '어깨', icon: 'dumbbell_ohp', type: 'weight', skipped: false, sets: createSets(3, 8, 10) },
-      { id: 'ex-11', name: '백 익스텐션', part: '코어', icon: 'back_extension', type: 'bodyweight', skipped: false, sets: createSets(2, 0, 10, false, true) }
+    const RECOMMENDED_ROUTINES = [
+      {
+        id: 'rec-full',
+        name: '무분할 전신 밸런스 루틴',
+        tag: '입문·추천',
+        desc: '하체, 등, 가슴, 어깨를 한 번에 균형 있게 자극하는 대표 루틴입니다.',
+        exercises: [
+          { name: '인클라인 런닝머신', part: '유산소', icon: 'treadmill', type: 'time', sets: 1, weight: 0, reps: 5 },
+          { name: '레그 프레스', part: '하체', icon: 'leg_press', type: 'weight', sets: 4, weight: 80, reps: 12 },
+          { name: '랫 풀 다운', part: '등', icon: 'lat_pulldown', type: 'weight', sets: 4, weight: 32, reps: 12 },
+          { name: '머신 플라이', part: '가슴', icon: 'pec_fly', type: 'weight', sets: 4, weight: 35, reps: 12 },
+          { name: '덤벨 스탠딩 오버헤드 프레스', part: '어깨', icon: 'dumbbell_ohp', type: 'weight', sets: 3, weight: 8, reps: 10 },
+          { name: '백 익스텐션', part: '코어', icon: 'back_extension', type: 'bodyweight', sets: 3, weight: 0, reps: 12 }
+        ]
+      },
+      {
+        id: 'rec-upper',
+        name: '상체 집중 (가슴 · 등 · 어깨)',
+        tag: '상체 데이',
+        desc: '등과 가슴의 대근육을 중심으로 어깨까지 깔끔하게 마무리하는 상체 루틴입니다.',
+        exercises: [
+          { name: '어시스트 풀 업', part: '등', icon: 'pullup_assist', type: 'weight', sets: 3, weight: 25, reps: 10 },
+          { name: '케이블 시티드 로우', part: '등', icon: 'seated_row', type: 'weight', sets: 4, weight: 40, reps: 12 },
+          { name: '벤치 프레스', part: '가슴', icon: 'pec_fly', type: 'weight', sets: 4, weight: 60, reps: 8 },
+          { name: '인클라인 덤벨 프레스', part: '가슴', icon: 'dumbbell_ohp', type: 'weight', sets: 3, weight: 16, reps: 10 },
+          { name: '사이드 레터럴 레이즈', part: '어깨', icon: 'dumbbell_ohp', type: 'weight', sets: 4, weight: 5, reps: 15 },
+          { name: '페이스 풀', part: '어깨', icon: 'lat_pulldown', type: 'weight', sets: 3, weight: 15, reps: 15 }
+        ]
+      },
+      {
+        id: 'rec-lower',
+        name: '하체 · 엉덩이 집중 루틴',
+        tag: '하체 데이',
+        desc: '대퇴사두, 햄스트링, 중둔근까지 빈틈없이 채워주는 하체/힙 루틴입니다.',
+        exercises: [
+          { name: '바벨 스쿼트', part: '하체', icon: 'leg_press', type: 'weight', sets: 4, weight: 60, reps: 10 },
+          { name: '레그 프레스', part: '하체', icon: 'leg_press', type: 'weight', sets: 4, weight: 80, reps: 12 },
+          { name: '머신 레그 익스텐션', part: '하체', icon: 'leg_extension', type: 'weight', sets: 3, weight: 40, reps: 15 },
+          { name: '머신 라잉 레그 컬', part: '하체', icon: 'lying_leg_curl', type: 'weight', sets: 3, weight: 35, reps: 12 },
+          { name: '머신 힙 어브덕션', part: '엉덩이', icon: 'hip_abduction', type: 'weight', sets: 4, weight: 75, reps: 15 },
+          { name: '힙 쓰러스트', part: '엉덩이', icon: 'hip_abduction', type: 'weight', sets: 3, weight: 50, reps: 12 }
+        ]
+      },
+      {
+        id: 'rec-quick',
+        name: '30분 퀵 코어 · 유산소',
+        tag: '가벼운 날',
+        desc: '시간이 부족하거나 컨디션 회복이 필요할 때 가볍게 수행하는 루틴입니다.',
+        exercises: [
+          { name: '천국의 계단', part: '유산소', icon: 'treadmill', type: 'time', sets: 1, weight: 0, reps: 15 },
+          { name: '인클라인 런닝머신', part: '유산소', icon: 'treadmill', type: 'time', sets: 1, weight: 0, reps: 10 },
+          { name: '플랭크', part: '코어', icon: 'back_extension', type: 'time', sets: 3, weight: 0, reps: 1 },
+          { name: '행잉 레그 레이즈', part: '코어', icon: 'pullup_assist', type: 'bodyweight', sets: 3, weight: 0, reps: 15 },
+          { name: '백 익스텐션', part: '코어', icon: 'back_extension', type: 'bodyweight', sets: 3, weight: 0, reps: 12 }
+        ]
+      }
     ];
 
     const EXERCISE_CATALOG = [
@@ -622,6 +709,20 @@
       { id: 'cat-34', name: '천국의 계단', part: '유산소', icon: 'treadmill', type: 'time', equipment: '머신', defaultSets: 1, defaultWeight: 0, defaultReps: 15 }
     ];
 
+    const INITIAL_ROUTINE = [
+      { id: 'ex-1', name: '인클라인 런닝머신', part: '유산소', icon: 'treadmill', type: 'time', skipped: false, sets: createSets(1, 0, 5, true, false) },
+      { id: 'ex-2', name: '어시스트 풀 업', part: '등', icon: 'pullup_assist', type: 'weight', skipped: false, sets: createSets(3, 25, 10) },
+      { id: 'ex-3', name: '머신 힙 어브덕션', part: '엉덩이', icon: 'hip_abduction', type: 'weight', skipped: false, sets: createSets(4, 75, 15) },
+      { id: 'ex-4', name: '머신 플라이', part: '가슴', icon: 'pec_fly', type: 'weight', skipped: false, sets: createSets(4, 40, 13) },
+      { id: 'ex-5', name: '머신 레그 익스텐션', part: '하체', icon: 'leg_extension', type: 'weight', skipped: false, sets: createSets(4, 40, 13) },
+      { id: 'ex-6', name: '랫 풀 다운', part: '등', icon: 'lat_pulldown', type: 'weight', skipped: false, sets: createSets(4, 32, 13) },
+      { id: 'ex-7', name: '레그 프레스', part: '하체', icon: 'leg_press', type: 'weight', skipped: false, sets: createSets(4, 80, 15) },
+      { id: 'ex-8', name: '케이블 시티드 로우', part: '등', icon: 'seated_row', type: 'weight', skipped: false, sets: createSets(3, 40, 13) },
+      { id: 'ex-9', name: '머신 라잉 레그 컬', part: '하체', icon: 'lying_leg_curl', type: 'weight', skipped: false, sets: createSets(3, 35, 13) },
+      { id: 'ex-10', name: '덤벨 스탠딩 오버헤드 프레스', part: '어깨', icon: 'dumbbell_ohp', type: 'weight', skipped: false, sets: createSets(3, 8, 10) },
+      { id: 'ex-11', name: '백 익스텐션', part: '코어', icon: 'back_extension', type: 'bodyweight', skipped: false, sets: createSets(2, 0, 10, false, true) }
+    ];
+
     let state = {
       tab: 'workout',
       restPreset: 90,
@@ -633,6 +734,8 @@
     };
 
     let historyData = [];
+    let savedRoutines = [];
+    let currentRoutineTab = 'my';
     let timerSeconds = 90;
     let timerRunning = false;
     let timerInterval = null;
@@ -652,8 +755,172 @@
         if (savedHist) {
           historyData = JSON.parse(savedHist) || [];
         }
+        const savedRt = localStorage.getItem(ROUTINES_KEY);
+        if (savedRt) {
+          savedRoutines = JSON.parse(savedRt) || [];
+        } else {
+          savedRoutines = [
+            { id: 'rt-default', name: '기본 풀바디 루틴 (11종)', exercises: JSON.parse(JSON.stringify(INITIAL_ROUTINE)) }
+          ];
+        }
       } catch (e) {
         console.warn('localStorage load failed', e);
+      }
+    }
+
+    function saveRoutines() {
+      try {
+        localStorage.setItem(ROUTINES_KEY, JSON.stringify(savedRoutines));
+      } catch (e) {
+        console.warn('localStorage routines save failed', e);
+      }
+    }
+
+    function openRoutineModal(tab = 'my') {
+      currentRoutineTab = tab;
+      switchRoutineTab(tab);
+      const modal = document.getElementById('routineModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRoutineModal() {
+      const modal = document.getElementById('routineModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchRoutineTab(tab) {
+      currentRoutineTab = tab;
+      ['my', 'recent', 'rec'].forEach(t => {
+        const el = document.getElementById(t === 'my' ? 'rtTabMy' : t === 'recent' ? 'rtTabRecent' : 'rtTabRec');
+        el.className = t === tab
+          ? 'py-2 rounded-xl text-[11px] font-bold transition bg-white text-blue-600 shadow-sm'
+          : 'py-2 rounded-xl text-[11px] font-bold transition text-slate-500';
+      });
+      document.getElementById('saveRoutineBox').classList.toggle('hidden', tab !== 'my');
+      renderRoutineModalBody();
+    }
+
+    function saveCurrentAsRoutine() {
+      const input = document.getElementById('newRoutineNameInput');
+      const name = (input.value || '').trim();
+      if (!name) {
+        showToast('루틴 이름을 입력해 주세요');
+        input.focus();
+        return;
+      }
+      const cloned = state.exercises.map(ex => ({
+        ...ex,
+        id: 'ex-' + Math.random().toString(36).slice(2, 9),
+        skipped: false,
+        sets: ex.sets.map(s => ({ weight: s.weight, reps: s.reps, done: false }))
+      }));
+      savedRoutines.unshift({ id: 'rt-' + Date.now(), name, exercises: cloned });
+      saveRoutines();
+      input.value = '';
+      renderRoutineModalBody();
+      showToast(`'${name}' 루틴이 저장되었습니다`);
+    }
+
+    function applyRoutineExercises(exercises, label) {
+      state.exercises = exercises.map((ex, idx) => {
+        const isArraySets = Array.isArray(ex.sets);
+        return {
+          id: 'ex-' + Date.now() + '-' + idx,
+          name: ex.name,
+          part: ex.part,
+          icon: ex.icon || (EXERCISE_CATALOG.find(c => c.name === ex.name)?.icon) || 'dumbbell_ohp',
+          type: ex.type || 'weight',
+          skipped: false,
+          sets: isArraySets
+            ? ex.sets.map(s => ({ weight: s.weight, reps: s.reps, done: false }))
+            : createSets(ex.sets || 3, ex.weight || 0, ex.reps || 10, ex.type === 'time', ex.type === 'bodyweight')
+        };
+      });
+      saveState();
+      closeRoutineModal();
+      switchTab('workout');
+      renderAll();
+      showToast(`'${label}' 불러오기 완료!`);
+    }
+
+    function loadSavedRoutine(id) {
+      const found = savedRoutines.find(r => r.id === id);
+      if (!found) return;
+      applyRoutineExercises(found.exercises, found.name);
+    }
+
+    function deleteSavedRoutine(id) {
+      savedRoutines = savedRoutines.filter(r => r.id !== id);
+      saveRoutines();
+      renderRoutineModalBody();
+      showToast('루틴이 삭제되었습니다');
+    }
+
+    function loadRecentSession(revIdx) {
+      const newestFirst = [...historyData].reverse();
+      const sess = newestFirst[revIdx];
+      if (!sess) return;
+      applyRoutineExercises(sess.exercises, `${sess.date} 운동`);
+    }
+
+    function loadRecommendedRoutine(id) {
+      const found = RECOMMENDED_ROUTINES.find(r => r.id === id);
+      if (!found) return;
+      applyRoutineExercises(found.exercises, found.name);
+    }
+
+    function renderRoutineModalBody() {
+      const body = document.getElementById('routineModalBody');
+      if (currentRoutineTab === 'my') {
+        if (savedRoutines.length === 0) {
+          body.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">저장된 루틴이 없습니다. 위에서 새 루틴을 저장해 보세요!</div>`;
+          return;
+        }
+        body.innerHTML = savedRoutines.map(r => `
+          <div class="rounded-2xl p-3.5 bg-slate-50 border flex items-center justify-between gap-2" style="border-color: var(--border-color);">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-900 truncate">${r.name}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${r.exercises.length}종목 · ${r.exercises.map(e => e.name).slice(0, 2).join(', ')}${r.exercises.length > 2 ? ' 외' : ''}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="loadSavedRoutine('${r.id}')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] font-bold active:scale-95 transition">선택</button>
+              <button onclick="deleteSavedRoutine('${r.id}')" class="px-2 py-1.5 rounded-xl bg-white border text-slate-400 hover:text-red-500 text-[11px] font-bold" style="border-color: var(--border-color);">삭제</button>
+            </div>
+          </div>
+        `).join('');
+      } else if (currentRoutineTab === 'recent') {
+        const newestFirst = [...historyData].reverse().slice(0, 10);
+        if (newestFirst.length === 0) {
+          body.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">아직 저장된 최근 운동 기록이 없습니다.<br>운동을 완료하고 저장하면 여기에 표시됩니다.</div>`;
+          return;
+        }
+        body.innerHTML = newestFirst.map((s, idx) => `
+          <div class="rounded-2xl p-3.5 bg-slate-50 border flex items-center justify-between gap-2" style="border-color: var(--border-color);">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-900">${s.date} <span class="text-blue-600 font-bold ml-1">${Math.round(s.totalVolume || 0).toLocaleString()}kg</span></div>
+              <div class="text-[11px] text-slate-500 mt-0.5 truncate">${(s.exercises || []).length}종목 · ${(s.exercises || []).map(e => e.name).slice(0, 3).join(', ')}</div>
+            </div>
+            <button onclick="loadRecentSession(${idx})" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold shrink-0 active:scale-95 transition">불러오기</button>
+          </div>
+        `).join('');
+      } else {
+        body.innerHTML = RECOMMENDED_ROUTINES.map(r => `
+          <div class="rounded-2xl p-3.5 bg-slate-50 border space-y-2" style="border-color: var(--border-color);">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 inline-block mb-1">${r.tag}</span>
+                <div class="text-xs font-extrabold text-slate-900">${r.name}</div>
+              </div>
+              <button onclick="loadRecommendedRoutine('${r.id}')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] font-bold shrink-0 active:scale-95 transition">시작하기</button>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-snug">${r.desc}</p>
+            <div class="flex flex-wrap gap-1">
+              ${r.exercises.map(e => `<span class="px-2 py-0.5 rounded-lg bg-white border text-[10px] font-semibold text-slate-600" style="border-color: var(--border-color);">${e.name}</span>`).join('')}
+            </div>
+          </div>
+        `).join('');
       }
     }
 
